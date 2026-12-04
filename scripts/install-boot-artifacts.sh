@@ -10,11 +10,19 @@ apt-get update
 # linux-image-virtual is the same linux-image-<abi>-generic, without linux-generic's
 # hard dep on linux-firmware (~1.1G of blobs no simulator needs) or microcode;
 # modules-extra is re-added by name so the module set is unchanged.
-apt-get install -y --no-install-recommends linux-image-virtual linux-headers-generic
+apt-get install -y --no-install-recommends \
+    linux-image-virtual \
+    linux-headers-generic \
+    initramfs-tools
 kver=$(ls /boot/vmlinuz-*-generic | sed 's|.*/vmlinuz-||' | sort -V | tail -1)
 apt-get install -y --no-install-recommends "linux-modules-extra-$kver"
 kvm=$(dpkg-query -W -f='${Package}\n' 'linux-*-kvm' 2>/dev/null || true)
 [ -n "$kvm" ] && apt-get purge -y $kvm
+
+# generate initramfs
+update-initramfs -c -k "$kver"
+[ -s "/boot/initrd.img-$kver" ]
+
 update-grub
 
 # Decompress the ELF vmlinux into /usr/lib/debug/boot for stage-boot-artifacts.sh.
